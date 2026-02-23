@@ -1,68 +1,54 @@
 from rest_framework.response import Response
-from .serializers import UserSerializer
-from rest_framework.decorators import api_view
+from .serializers import UserSerializer, UserDetailSerializer, UserLoginSerializer
 from rest_framework.views import APIView
+from .models import User
+from rest_framework import status
+from django.contrib.auth import authenticate
 
 
-@api_view(["POST", "GET", "PUT"])
-def function_api(request):
-    if request.method == "POST":
-        serializer = UserSerializer(data = request.data)
-        if serializer.is_valid():
-            return Response(
-                data={
-                    "message" : "This is valid data",
-                    "data" : serializer.data
-                }
-            )
-        return Response(
-            data={
-                "message" : "This is invalid data",
-                "data": [],
-                "error" : serializer.errors
-            }
-        )
-    if request.method == "PUT":
-        serializer = UserSerializer(data = request.data)
-        if serializer.is_valid():
-            return Response(
-                data={
-                    "message" : "This is PUT data",
-                    "data" : serializer.data
-                }
-            )
-        return Response(
-            data={
-                "message" : "This is invalid PUT data",
-                "data": [],
-                "error" : serializer.errors
-            }
-        )
-    return Response(
-        data={
-            "message" : "This is get method"
-        }
-    )
-
-class StudentAPIView(APIView):
-
+class UserAPIView(APIView):
     def get(self, request):
 
-        return Response(data={"message": "THIS IS GET METHOD"})
+        users = User.objects.filter(trash=False)
+        data = UserDetailSerializer(users, many=True).data
+
+        return Response(data={"data": data, "message": "All user details fetched"})
+
     def post(self, request):
 
         ser = UserSerializer(data=request.data)
         if ser.is_valid():
-            return Response(data={"message": "THIS IS POST METHOD", "data" : ser.data})
+            user = User.objects.create_user(
+                email=ser.validated_data["email"],
+                password=ser.validated_data["password"],
+            )
+            user = UserDetailSerializer(user).data
+            return Response(
+                data={"message": "User added successfully", "data": user},
+                status=status.HTTP_201_CREATED,
+            )
 
-        return Response(data={"message": "THIS IS POST METHOD Error", "data" : ser.errors})
-    def put(self, request):
+        return Response(
+            data={"message": "Could not add user details !!", "data": ser.errors},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
-        return Response(data={"message": "THIS IS PUT METHOD"})
-    def patch(self, request):
 
-        return Response(data={"message": "THIS IS PATCH METHOD"})
-    
-    def delete(self, request):
+class UserLoginAPIView(APIView):
+    def post(self, request):
 
-        return Response(data={"message": "THIS IS DELETE METHOD"})
+        ser = UserLoginSerializer(data=request.data)
+        if ser.is_valid():
+            email = ser.validated_data.get("email")
+            password = ser.validated_data.get("password")
+
+            user = authenticate(request, email=email, password=password)
+            print(user)
+            if user is not None:
+                return Response(
+                    data={"message": "User logged in successfully !!", "data": []}
+                )
+            return Response(
+                data={"message": "Email or password does not match !!", "data": []}
+            )
+        return Response(data={"message": "Could not looged in", "error": ser.errors})

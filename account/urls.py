@@ -1,7 +1,7 @@
 from django.urls import path
-from .views import function_api, StudentAPIView
+from .views import UserAPIView, UserLoginAPIView
 
 urlpatterns = [
-    path('user/', function_api),
-    path('student', StudentAPIView.as_view(), name="student Api View"),
+    path("user/", UserAPIView.as_view(), name="User Api View"),
+    path("login/", UserLoginAPIView.as_view(), name="User Login View"),
 ]
