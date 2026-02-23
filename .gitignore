@@ -1,0 +1,7 @@
+.venv
+venv/*
+db.sqlite3
+jwt_auth/__pycache__/*
+
+account/__pycache__/*
+account/migrations/__pycache__/*
